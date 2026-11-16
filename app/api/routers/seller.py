@@ -4,6 +4,8 @@ from fastapi import APIRouter, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.core.security import oauth2_scheme
+from app.utils import decode_access_token
+
 
 from ..schemas.seller import SellerCreate, SellerRead
 
@@ -50,10 +52,7 @@ async def login_seller(
 @router.get("/dashboad")
 async def get_dashboard(token: Annotated[str, Depends(oauth2_scheme)]):
 
-    return {
-        "token": token,
-    }
-
+    return decode_access_token(token)
 
 
 
