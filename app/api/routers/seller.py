@@ -3,6 +3,8 @@ from typing_extensions import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 
+
+from app.database.redis import add_jti_to_blacklist
 from app.core.security import oauth2_scheme
 from app.utils import decode_access_token
 from app.database.models import Seller
@@ -52,8 +54,15 @@ async def login_seller(
 @router.get("/logout")
 async def logout_seller(
     token_data: Annotated[dict, Depends(get_access_token)],
-):
-    token_data["jti"]
+):  
+
+
+    await add_jti_to_blacklist(token_data["jti"])
+
+    return {
+        "detail": "successfully logged out "
+    }
+  
 
 
 

@@ -10,7 +10,7 @@ from app.config import security_settings
 
 def generate_access_token(
                 data: dict,
-                expiry: timedelta = timedelta(seconds=15)
+                expiry: timedelta = timedelta(minutes=15)
 ) -> str:
     
         # JWT Token generation
