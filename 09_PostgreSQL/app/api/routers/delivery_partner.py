@@ -19,11 +19,11 @@ router = APIRouter(prefix="/partner", tags=["Delivery Partner"])
 ### Register a delivery partner
 @router.post("/signup", response_model=DeliveryPartnerRead)
 async def register_delivery_partner(
-    seller: DeliveryPartnerCreate,
+    partner: DeliveryPartnerCreate,
     service: DeliveryPartnerServiceDep
     ):
 
-    return await service.add(seller)
+    return await service.add(partner)
 
 
 ### Login the delivery partner

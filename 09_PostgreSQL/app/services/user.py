@@ -37,25 +37,27 @@ class UserService(BaseService):
         return await self._add(user) 
 
     async def token(self, email, password) -> str:
-            # Validate the credentials
-            user = await self._get_by_email(email)
-    
-            if user is None or not password_context.verify(
-                        password, # plain password (secret)
-                        user.password_hash, #password hash
-                    ):
-                raise HTTPException(
-                    status_code= status.HTTP_404_NOT_FOUND,
-                    detail = "Email or password is incorrect",
-                )
-    
+        return await self._generate_token(email, password)
 
-            # JWT token generation 
-            return  generate_access_token(data={
-                "user": {
-                    "name": user.name,
-                    "id": str(user.id),   # because seller.id is in UUID type, it cannot be encoded in json format , so we have changed it to string type, so beacuse here we enoded then we have use uuid, then have smae to do when decoded
-                }
-            })
+    async def _generate_token(self, email, password) -> str:
+        # Validate the credentials
+        user = await self._get_by_email(email)
+
+        if user is None or not password_context.verify(
+                    password, # plain password (secret)
+                    user.password_hash, # password hash
+                ):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Email or password is incorrect",
+            )
+
+        # JWT token generation
+        return generate_access_token(data={
+            "user": {
+                "name": user.name,
+                "id": str(user.id),   # UUID values must be converted to strings for JSON encoding
+            }
+        })
     
             

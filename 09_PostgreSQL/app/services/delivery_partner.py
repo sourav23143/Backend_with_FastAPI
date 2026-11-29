@@ -39,7 +39,7 @@ class DeliveryPartnerService(UserService):
         # in case we don't find a eligible partner delivering that zipcode or any partner handling capacity reached the maximum limit, we go ahead and raise an error 
         raise HTTPException(
             status_code=status.HTTP_406_NOT_ACCEPTABLE,
-            details = "No delivery partner available"
+            detail = "No delivery partner available"
         )
 
     async def update(self, partner: DeliveryPartner):

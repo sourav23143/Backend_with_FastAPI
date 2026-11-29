@@ -133,9 +133,9 @@ async def update_shipment(
             detail="No data provided to update!",
         )
 
-    shipment = await service.update(id, update)
+    shipment = await service.update()
 
-    return shipment
+    return await service.update(id, shipment_update, partner)
 
 
 # ### Delete a shipment by id

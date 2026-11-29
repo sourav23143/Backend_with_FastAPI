@@ -6,7 +6,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 from sqlmodel import SQLModel, Field
-from app.database.models import ShipmentStatus, Seller
+from app.database.models import ShipmentEvent, ShipmentStatus, Seller
 from uuid import UUID
 
 
@@ -29,8 +29,7 @@ class BaseShipment(SQLModel):
 
 class ShipmentRead(BaseShipment):
     id: UUID
-    seller: Seller
-    status: ShipmentStatus
+    timeline: list[ShipmentEvent]
     estimated_delivery: datetime
 
 # NOW WE CAN USE THIS IN EVERY OTHER PLACES AS WELL 
@@ -42,5 +41,7 @@ class ShipmentCreate(BaseShipment):
 #we are repeating the fields, quite lot > so we can use Python inhertance of simple class 
 
 class ShipmentUpdate(BaseModel):
+    location: int | None = Field(default = None)
     status: ShipmentStatus | None = Field(default=None)
+    description: str | None = Field(default=None)
     estimated_delivery: datetime | None = Field(default=None)

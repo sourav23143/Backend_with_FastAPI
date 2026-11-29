@@ -15,6 +15,7 @@ from app.database.redis import is_jti_blacklisted
 from app.services.shipment import ShipmentService
 from app.services.seller import SellerService
 from app.services.delivery_partner import DeliveryPartnerService
+from app.services.shipment_event import ShipmentEventService
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]  # When we hint on arguments type like this Annotation fastapi will check metadata and when it sees it is a Depends ,that is a dependency, it goes ahead and runs the function provided inside it
 
@@ -98,7 +99,10 @@ DeliveryPartnerDep = Annotated[
 
 # Shipment service dep
 def get_shipment_service(session: SessionDep):
-    return ShipmentService(session, DeliveryPartnerService(session))
+    return ShipmentService(session, 
+                           DeliveryPartnerService(session),
+                           ShipmentEventService(session),
+                           )
 #and because we not use any await keyword or handle any coroutines during initialization, we can make this normal function as well, because when it is not required we can skip asynchronous part 
 
 # Seller service dep
