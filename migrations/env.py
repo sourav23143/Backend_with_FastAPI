@@ -8,11 +8,18 @@ from app.config import db_settings
 from alembic import context
 from sqlmodel import SQLModel
 from app.database.models import Shipment, Seller
+from app.database.models import Shipment, Seller, DeliveryPartner
 
+
+
+
+from app.config import db_settings
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
+
+
 
 url = db_settings.POSTGRES_URL.render_as_string(hide_password=False)
 config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))

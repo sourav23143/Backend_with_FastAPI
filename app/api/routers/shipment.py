@@ -8,7 +8,7 @@ from app.database.models import Shipment, ShipmentStatus
 from app.database.session import SessionDep, create_db_tables, get_session
 from app.services.shipment import ShipmentService
 
-from ..dependencies import ShipmentServiceDep, SellerDep
+from ..dependencies import DeliveryPartnerDep, ShipmentServiceDep, SellerDep
 
 # from .database import Database
 from ..schemas import ShipmentCreate, ShipmentRead, ShipmentUpdate
@@ -113,9 +113,10 @@ async def submit_shipment(
 
 
 ### Update shipment by id
+# Only logged in delivery Partner can update a shipment
 @router.patch("/", response_model=ShipmentRead)
 async def update_shipment(
-    id: int, shipment_update: ShipmentUpdate, service: ShipmentServiceDep
+    id: UUID, shipment_update: ShipmentUpdate, service: ShipmentServiceDep, partner: DeliveryPartnerDep
 ) -> dict[str, Any]:
 
     # Update data with given fields
@@ -124,17 +125,15 @@ async def update_shipment(
         exclude_none=True
     )  # we will exclude the fields which are None, because we dont want to update those fields in our database, and we will only update the fields which are provided in the request body, and we will use model_dump to convert the pydantic model to a dictionary, and then we will use this dictionary to update our database
 
-    if (
-        not update
-    ):  # if update is empty, i.e no fields to update, then we will raise an error
+    if not update: # if update is empty, i.e no fields to update, then we will raise an error
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="No data provided to update!",
         )
 
-    shipment = await service.update(id, update)
+    
 
-    return shipment
+    return await service.update(id, shipment_update, partner)
 
 
 # ### Delete a shipment by id
@@ -150,7 +149,7 @@ async def update_shipment(
 
 ### Delete a shipment by id
 @router.delete("/")
-async def delete_shipment(id: int, service: ShipmentServiceDep) -> dict[str, str]:
+async def delete_shipment(id: UUID, service: ShipmentServiceDep) -> dict[str, str]:
     # Remove from database
     await service.delete(id)
     return {"detail": f"Shipment with id #{id} is deleted!"}
