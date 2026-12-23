@@ -71,8 +71,9 @@ async def get_shipment(id: UUID, _: SellerDep,  service: ShipmentServiceDep): # 
 #     return {"id": new_shipment.id, "detail": "Shipment submitted successfully!"} # returning the new shipment id and success message
 
 
-### Create shipment
-@router.post("/")
+### Create a shipment
+@router.post("/"
+             ,response_model=ShipmentRead)
 async def submit_shipment(
     seller: SellerDep,
     shipment: ShipmentCreate,
@@ -148,12 +149,23 @@ async def update_shipment(
 
 
 ### Delete a shipment by id
-@router.delete("/")
-async def delete_shipment(id: UUID, service: ShipmentServiceDep) -> dict[str, str]:
-    # Remove from database
-    await service.delete(id)
-    return {"detail": f"Shipment with id #{id} is deleted!"}
+# @router.delete("/")
+# async def delete_shipment(id: UUID, service: ShipmentServiceDep) -> dict[str, str]:
+#     # Remove from database
+#     await service.delete(id)
+#     return {"detail": f"Shipment with id #{id} is deleted!"}
 
 
 # BY THIS WE HAVE CONVERTED OUR API ENDPOINTS TO ASYNCHRONOUS FUNCTION HANDLERS AND ALSO USE OUR ASYNCHRONOUS DATABASE SESSION AS WELL
 # AND WITH IT WE HAVE USED OUR SHIPMENT SERVICE TO HIDE AWAY THE DATABASE INTERACTION FROM OUR ENDPOINTS AND INSTED USE EASY TO USE METHODS LIKE THIS
+
+#___________________________________________________________________________________________________________________________
+# WE HAVE DELETE SHIPMENT ENDPOINT TO DELETE A SHIPMENT, INSTED WE CAN CREATE A CANCEL SHIPMENT ENDPOINT, THAT WILL BE 
+# USED BY THE SELLER THAT IS ON REQUEST FROM THE CLIENT > THEY CAN CANCEL A SHIPMENT
+
+## Cancel a shipment by id
+@router.get("/cancel", response_model=ShipmentRead)
+async def cancel_shipment(id: UUID, seller: SellerDep, service: ShipmentServiceDep):
+    # Cancel the shipment
+    return await service.cancel(id, seller)
+    

@@ -21,7 +21,8 @@ class BaseService:
         return entity 
 
     async def _update(self, entity: SQLModel):
-        return await self._create(entity)
+        return await self._add(entity)
+        #return await self._create(entity)
         # when updating data, adding it to the session is not required, but we will do that to be on the safer side
 
     async def _delete(self, entity: SQLModel):

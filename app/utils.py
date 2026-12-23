@@ -2,11 +2,16 @@
 from datetime import datetime, timedelta
 from datetime import timezone, UTC
 from uuid import uuid4
+from pathlib import Path
 
 from fastapi import HTTPException
 import jwt
 
 from app.config import security_settings
+
+# path for the current file
+APP_DIR = Path(__file__).resolve()
+TEMPLATES_DIR = APP_DIR/"templates" #path of templates folder
 
 def generate_access_token(
                 data: dict,
