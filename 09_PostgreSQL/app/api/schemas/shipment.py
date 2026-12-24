@@ -4,7 +4,7 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 from sqlmodel import SQLModel, Field
 from app.database.models import ShipmentEvent, ShipmentStatus, Seller
 from uuid import UUID
@@ -35,7 +35,8 @@ class ShipmentRead(BaseShipment):
 # NOW WE CAN USE THIS IN EVERY OTHER PLACES AS WELL 
 
 class ShipmentCreate(BaseShipment):
-    pass
+    client_contact_email: EmailStr
+    client_contact_phone: int | None = Field(default=None)
 
 
 #we are repeating the fields, quite lot > so we can use Python inhertance of simple class 

@@ -2,11 +2,13 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
+from fastapi.templating import Jinja2Templates
 
 from app.database.models import Shipment, ShipmentStatus
 from app.database.session import SessionDep, create_db_tables, get_session
 from app.services.shipment import ShipmentService
+from app.utils import TEMPLATES_DIR
 
 from ..dependencies import DeliveryPartnerDep, ShipmentServiceDep, SellerDep
 
@@ -14,6 +16,7 @@ from ..dependencies import DeliveryPartnerDep, ShipmentServiceDep, SellerDep
 from ..schemas import ShipmentCreate, ShipmentRead, ShipmentUpdate
 
 router = APIRouter(prefix="/shipment", tags=["Shipment"])
+templates = Jinja2Templates(TEMPLATES_DIR)
 
 # so here we will use the router to define our route handlers
 # i.e as we have used App to define the methods or the decorator, that is get method, put method and so on
@@ -37,20 +40,47 @@ router = APIRouter(prefix="/shipment", tags=["Shipment"])
 
 
 ### Read shipment by id
-@router.get(
-    "/", response_model=ShipmentRead
-)  # hinting resonse model > WE USE IT WHEN WE ARE PROVIDING DIFFERENT TYPE, IN THIS CASE A LOOSELY TYPE DICTIONARY AND WE WANT TO IT VALIDATED AGAINST THIS SCHEMA
-async def get_shipment(id: UUID, _: SellerDep,  service: ShipmentServiceDep): # because we dont have used SellerDep, we have substitute it with "_", which is just convention 
-    # Check for shipment with given id
+# @router.get(
+#     "/", response_model=ShipmentRead
+# )  # hinting resonse model > WE USE IT WHEN WE ARE PROVIDING DIFFERENT TYPE, IN THIS CASE A LOOSELY TYPE DICTIONARY AND WE WANT TO IT VALIDATED AGAINST THIS SCHEMA
+# async def get_shipment(id: UUID, _: SellerDep,  service: ShipmentServiceDep): # because we dont have used SellerDep, we have substitute it with "_", which is just convention
+#     # Check for shipment with given id
+#     shipment = await service.get(id)
+
+#     if shipment is None:
+#         raise HTTPException(
+#             # inside it we will provide our status code as well as error details
+#             status_code=status.HTTP_404_NOT_FOUND,
+#             detail="Given id doesn't exist!",
+#         )
+#     return shipment
+
+
+
+### Tracking details of shipment
+@router.get("/track")
+async def get_tracking(request: Request, id: UUID, service: ShipmentServiceDep):
     shipment = await service.get(id)
 
     if shipment is None:
         raise HTTPException(
-            # inside it we will provide our status code as well as error details
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Given id doesn't exist!",
         )
-    return shipment
+
+    context = shipment.model_dump()
+    context["status"] = shipment.status
+    context["partner"] = shipment.delivery_partner.name
+    context["timeline"] = sorted(
+        shipment.timeline, key=lambda event: event.created_at, reverse=True
+    )
+
+    # using the template with context
+    return templates.TemplateResponse(
+        request=request,
+        name="track.html", # TEMPLATE TO USE
+        context=context,
+    )
 
 
 # ### Create shipment
@@ -71,8 +101,9 @@ async def get_shipment(id: UUID, _: SellerDep,  service: ShipmentServiceDep): # 
 #     return {"id": new_shipment.id, "detail": "Shipment submitted successfully!"} # returning the new shipment id and success message
 
 
-### Create shipment
-@router.post("/")
+### Create a shipment
+@router.post("/"
+             ,response_model=ShipmentRead)
 async def submit_shipment(
     seller: SellerDep,
     shipment: ShipmentCreate,
@@ -125,15 +156,13 @@ async def update_shipment(
         exclude_none=True
     )  # we will exclude the fields which are None, because we dont want to update those fields in our database, and we will only update the fields which are provided in the request body, and we will use model_dump to convert the pydantic model to a dictionary, and then we will use this dictionary to update our database
 
-    if (
-        not update
-    ):  # if update is empty, i.e no fields to update, then we will raise an error
+    if not update: # if update is empty, i.e no fields to update, then we will raise an error
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="No data provided to update!",
         )
 
-    shipment = await service.update()
+    
 
     return await service.update(id, shipment_update, partner)
 
@@ -150,12 +179,23 @@ async def update_shipment(
 
 
 ### Delete a shipment by id
-@router.delete("/")
-async def delete_shipment(id: UUID, service: ShipmentServiceDep) -> dict[str, str]:
-    # Remove from database
-    await service.delete(id)
-    return {"detail": f"Shipment with id #{id} is deleted!"}
+# @router.delete("/")
+# async def delete_shipment(id: UUID, service: ShipmentServiceDep) -> dict[str, str]:
+#     # Remove from database
+#     await service.delete(id)
+#     return {"detail": f"Shipment with id #{id} is deleted!"}
 
 
 # BY THIS WE HAVE CONVERTED OUR API ENDPOINTS TO ASYNCHRONOUS FUNCTION HANDLERS AND ALSO USE OUR ASYNCHRONOUS DATABASE SESSION AS WELL
 # AND WITH IT WE HAVE USED OUR SHIPMENT SERVICE TO HIDE AWAY THE DATABASE INTERACTION FROM OUR ENDPOINTS AND INSTED USE EASY TO USE METHODS LIKE THIS
+
+#___________________________________________________________________________________________________________________________
+# WE HAVE DELETE SHIPMENT ENDPOINT TO DELETE A SHIPMENT, INSTED WE CAN CREATE A CANCEL SHIPMENT ENDPOINT, THAT WILL BE 
+# USED BY THE SELLER THAT IS ON REQUEST FROM THE CLIENT > THEY CAN CANCEL A SHIPMENT
+
+## Cancel a shipment by id
+@router.get("/cancel", response_model=ShipmentRead)
+async def cancel_shipment(id: UUID, seller: SellerDep, service: ShipmentServiceDep):
+    # Cancel the shipment
+    return await service.cancel(id, seller)
+    

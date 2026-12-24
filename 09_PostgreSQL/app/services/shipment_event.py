@@ -1,12 +1,14 @@
-from app.database.models import Shipment, ShipmentEvent, ShipmentStatus
+from app.database.models import Shipment,ShipmentEvent, ShipmentStatus
 from app.services.base import BaseService
+from app.services.notification import NotificationService
 
 
 class ShipmentEventService(BaseService):
-    def __init__(self, session):
+    def __init__(self, session, tasks):
         super().__init__(ShipmentEvent, session)
+        self.notification_service = NotificationService(tasks) # initialize the notification service with background tasks
 
-    #method to add a new shipment when we submit a new shipment or update the exixsting once
+    #method to add a new shipment when we submit a new shipment or update the existing once
     async def add(
         self,
         shipment: Shipment,
@@ -27,8 +29,10 @@ class ShipmentEventService(BaseService):
             description =  description if description else self._generate_description(status, location),
             shipment_id = shipment.id,
         )
+        await self._notify(shipment, status) # call the notification service to send notification to the seller and delivery partner when shipment is updated
 
         return await self._add(new_event)
+    
 
 
     #method to get latest event in the timeline of latest event
@@ -45,5 +49,53 @@ class ShipmentEventService(BaseService):
                 return "shipment out for delivery"
             case ShipmentStatus.delivered:
                 return "successfully delivered"
+            case ShipmentStatus.cancelled:
+                return "cancelled by seller"
             case _: # default case # ShipmentStatus.in_transit
                 return f"scanned at {location}"
+
+    #method to check if notification should be sent 
+    async def _notify(self, shipment: Shipment, status: ShipmentStatus):
+
+        # if the status is in transit we dont want to send any notification for the same
+        if status == ShipmentStatus.transit:
+            #skip sending email for the same , i.e returning from the function without doing any thing
+            return 
+
+
+        # to use the templates, we can go ahead and simply call the function once and set the arguments depending on the ShipmentStaus
+        subject: str
+        context = {"id": shipment.id}
+        template_name: str
+
+        
+
+        match status:
+            #when we placed a new order, insted of send-email, we can send a email_with_template
+            case ShipmentStatus.placed:
+                subject= "Your Order is Shipped"
+                context["id"] = shipment.id
+                context["seller"] = shipment.seller.name
+                context["partner"] = shipment.delivery_partner.name
+                template_name= "mail_placed.html"
+                
+            case ShipmentStatus.out_for_delivery:
+                subject= "Your Order is Arriving Soon"
+                template_name= "mail_out_for_delivery.html"
+                
+            case ShipmentStatus.delivered:
+                subject= "Your Order is Delivered"
+                template_name= "mail_delivered.html"
+                
+            case ShipmentStatus.cancelled:
+                subject= "Your Order is Cancelled"
+                template_name= "mail_cancelled.html"
+                
+
+
+        await self.notification_service.send_email_with_template(
+                recipients=[shipment.client_contact_email],
+                subject=subject,
+                context=context,
+                template_name=template_name,
+        )

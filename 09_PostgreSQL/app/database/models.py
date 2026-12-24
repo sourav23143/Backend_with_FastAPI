@@ -12,6 +12,7 @@ class ShipmentStatus(str, Enum): #str makes each enum member a string as well as
     packed = "packed"
     out_for_delivery = "out_for_delivery"
     delivered = "delivered"
+    cancelled = "cancelled"
 
 
 
@@ -44,6 +45,8 @@ class Shipment(SQLModel, table=True):
         )
     )
 
+    client_contact_email: EmailStr | None
+    client_conatact_phone: int | None
     
     content: str
     weight: float = Field(le=25, )
@@ -206,6 +209,7 @@ class DeliveryPartner(User, table=True):
             shipment
             for shipment in self.shipments
             if shipment.status != ShipmentStatus.delivered
+            or shipment.status != ShipmentStatus.cancelled
         ]
 
     # AMOUNT OF SHIPMENT DELIVERY PARTNER CAN HANDLE AT THE MOMENT

@@ -10,12 +10,13 @@
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import BackgroundTasks, FastAPI
 from scalar_fastapi import get_scalar_api_reference
 
 # from .database import Database
 from app.api.router import master_router
 from app.database.session import create_db_tables
+from app.services.notification import NotificationService
 
 # we can use our lifespan handler to create our database table 
 # i.e inside of our lifespan handler we will create database table 
@@ -41,9 +42,29 @@ app.include_router(master_router)
 # TO LOAD JSON FILE WE WILL USE BUILT IN JSON MODULE TO LOAD AND SAVE THE JSON FILE
 # database.py > TO HANDLE OUR JSON DATA
 
+#_________________________________________________________________
+# TEST ENDPOINT TO SEND AN EMAIL 
+
+@app.get("/mail")
+async def send_test_email(tasks: BackgroundTasks):
+    # we don't need to use depends and then provide background tasks, just hint on its type like this and fastapi will provide the same
+
+    #using which we can create task 
+    tasks.add_task(
+        NotificationService().send_email,
+        recipients= ["souravconnectx@gmail.com"],
+        subject= "Test Mail Comming Through Once",
+        body = "You shouldn't be interested in every body...",
+        
+    ) #this take function as first argument a function can be synchronous or asynchronous as well , i.e a plain function or function corroutine and second argument is the arguments to be passed to the function, i.e positional and keyword arguments as well
+
+ 
+
+    return {"detail": "Mail sent successfully!"}
 
 
-
+# extra time is added by the send email function, so we can go ahead and run this as background task
+# and to so that we can use the background task dependency
 
 
 

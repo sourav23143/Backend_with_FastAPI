@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shipment tracking | FastShip</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            display: grid;
+            min-height: 100vh;
+            margin: 0;
+            padding: 32px 16px;
+            place-items: center;
+            background: #f1f1f1;
+            color: #171717;
+            font-family: Arial, sans-serif;
+        }
+        .shipment {
+            width: min(100%, 560px);
+            padding: 24px;
+            border: 1px solid #d2d2d2;
+            border-radius: 18px;
+            background: #f8f8f8;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, .06);
+        }
+        .top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+        }
+        .package-icon {
+            display: grid;
+            width: 64px;
+            height: 64px;
+            border-radius: 14px;
+            background: #e9e9e9;
+            color: #555;
+            place-items: center;
+        }
+        .package-icon svg { width: 34px; height: 34px; }
+        .status {
+            padding: 8px 14px;
+            border-radius: 999px;
+            color: hsl(35, 100%, 20%);
+            background-color: hsl(35, 75%, 80%);
+            font-size: .9rem;
+            text-transform: capitalize;
+        }
+        .status.placed {
+            color: hsl(35, 100%, 20%);
+            background-color: hsl(35, 75%, 80%);
+        }
+        .status.in_transit {
+            color: hsl(43, 100%, 20%);
+            background-color: hsl(43, 75%, 80%);
+        }
+        .status.packed {
+            color: hsl(215, 70%, 28%);
+            background-color: hsl(215, 75%, 88%);
+        }
+        .status.out_for_delivery {
+            color: hsl(25, 90%, 28%);
+            background-color: hsl(25, 85%, 85%);
+        }
+        .status.delivered {
+            color: hsl(135, 55%, 24%);
+            background-color: hsl(135, 45%, 84%);
+        }
+        .status.cancelled {
+            color: hsl(0, 60%, 32%);
+            background-color: hsl(0, 70%, 90%);
+        }
+        h1 { margin: 0 0 20px; font-size: 1.35rem; }
+        .details {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 22px 16px;
+            margin-bottom: 34px;
+        }
+        .detail-label { margin-bottom: 5px; color: #777; font-size: .85rem; }
+        .detail-value { overflow-wrap: anywhere; font-size: .95rem; }
+        h2 { margin: 0 0 20px; color: #777; font-size: .9rem; font-weight: 400; }
+        .timeline { margin: 0; padding: 0; list-style: none; }
+        .timeline li {
+            position: relative;
+            margin-left: 8px;
+            padding: 0 0 24px 24px;
+            border-left: 2px solid #c8c8c8;
+        }
+        .timeline li:last-child { padding-bottom: 0; border-left-color: transparent; }
+        .timeline li::before {
+            position: absolute;
+            top: 3px;
+            left: -6px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #171717;
+            content: "";
+        }
+        .event-status { margin-bottom: 5px; font-weight: 600; text-transform: capitalize; }
+        .event-meta { color: #888; font-size: .82rem; line-height: 1.5; }
+        @media (max-width: 420px) {
+            .shipment { padding: 20px; }
+            .details { gap: 18px 10px; }
+        }
+    </style>
+</head>
+<body>
+    <main class="shipment">
+        <div class="top-row">
+            <div class="package-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"></path>
+                    <path d="m4.5 7.5 7.5 4.3 7.5-4.3M12 12v9M8 5.2l8 4.6"></path>
+                </svg>
+            </div>
+            {% if status %}
+                <div class="status {{ status.value }}">{{ status.value.replace("_", " ").title() }}</div>
+            {% else %}
+                <div class="status unknown">Unknown</div>
+            {% endif %}
+        </div>
+
+        <h1>Order #{{ id.hex[-10:] }}</h1>
+
+        <div class="details">
+            <div>
+                <div class="detail-label">Content</div>
+                <div class="detail-value">{{ content.title() }}</div> <!--inside of this curly braces we can write Python expressions and that includes methods as well -->
+            </div>
+            <div>
+                <div class="detail-label">Carrier</div>
+                <div class="detail-value">{{ partner }}</div>
+            </div>
+            <div>
+                <div class="detail-label">Started At</div>
+                <div class="detail-value">{{ created_at.strftime("%d-%m-%Y %H:%M")}}</div>
+            </div>
+            <div>
+                <div class="detail-label">Estimated Delivery</div>
+                <div class="detail-value">{{ estimated_delivery.strftime("%d %b %Y, %I:%M %p") }}</div>
+            </div>
+        </div>
+
+        <h2>Order History</h2>
+        {% if timeline %}
+            <ol class="timeline">
+                {% for event in timeline %}
+                    <li>
+                        <div class="event-status">{{ event.status.value }}</div>
+                        <div class="event-meta">
+                            <span>{{ event.created_at.strftime("%d-%m-%Y %H:%M") }}</span>
+                            {% if event.description %} {{ event.description }}{% endif %}
+                            {% if event.location %} at {{ event.location }}{% endif %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ol>
+        {% else %}
+            <p>No tracking updates are available yet.</p>
+        {% endif %}
+    </main>
+</body>
+</html>
