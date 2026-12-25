@@ -45,22 +45,22 @@ app.include_router(master_router)
 #_________________________________________________________________
 # TEST ENDPOINT TO SEND AN EMAIL 
 
-@app.get("/mail")
-async def send_test_email(tasks: BackgroundTasks):
-    # we don't need to use depends and then provide background tasks, just hint on its type like this and fastapi will provide the same
+# @app.get("/mail")
+# async def send_test_email(tasks: BackgroundTasks):
+#     # we don't need to use depends and then provide background tasks, just hint on its type like this and fastapi will provide the same
 
-    #using which we can create task 
-    tasks.add_task(
-        NotificationService().send_email,
-        recipients= ["souravconnectx@gmail.com"],
-        subject= "Test Mail Comming Through Once",
-        body = "You shouldn't be interested in every body...",
+#     #using which we can create task 
+#     tasks.add_task(
+#         NotificationService().send_email,
+#         recipients= ["souravconnectx@gmail.com"],
+#         subject= "Test Mail Comming Through Once",
+#         body = "You shouldn't be interested in every body...",
         
-    ) #this take function as first argument a function can be synchronous or asynchronous as well , i.e a plain function or function corroutine and second argument is the arguments to be passed to the function, i.e positional and keyword arguments as well
+#     ) #this take function as first argument a function can be synchronous or asynchronous as well , i.e a plain function or function corroutine and second argument is the arguments to be passed to the function, i.e positional and keyword arguments as well
 
  
 
-    return {"detail": "Mail sent successfully!"}
+    # return {"detail": "Mail sent successfully!"}
 
 
 # extra time is added by the send email function, so we can go ahead and run this as background task

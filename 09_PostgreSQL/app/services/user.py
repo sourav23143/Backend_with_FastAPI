@@ -51,7 +51,13 @@ class UserService(BaseService):
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Email or password is incorrect",
             )
-
+        if not user.email_verified:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Email not verified"
+            )
+        #with that we have verified filed in place, now we can go ahead and generate a secret token and send it to user email for verification 
+        
         # JWT token generation
         return generate_access_token(data={
             "user": {
