@@ -113,13 +113,13 @@ DeliveryPartnerDep = Annotated[
 #and because we not use any await keyword or handle any coroutines during initialization, we can make this normal function as well, because when it is not required we can skip asynchronous part 
 
 # Seller service dep
-def get_seller_service(session: SessionDep):
-    return SellerService(session)
+def get_seller_service(session: SessionDep, tasks: BackgroundTasks):
+    return SellerService(session, tasks)
 
 
 # Delivery Partner service dep
-def get_delivery_partner_service(session: SessionDep):
-    return DeliveryPartnerService(session)
+def get_delivery_partner_service(session: SessionDep, tasks: BackgroundTasks):
+    return DeliveryPartnerService(session, tasks)
 
 
 # Shipment service dep annotation

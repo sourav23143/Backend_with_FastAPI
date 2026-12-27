@@ -23,12 +23,13 @@ password_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 class SellerService(UserService):
-    def __init__(self, session: AsyncSession):
-        super().__init__(Seller, session)
+    def __init__(self, session: AsyncSession, tasks):
+        super().__init__(Seller, session, tasks)
 
     async def add(self, seller_create: SellerCreate) -> Seller:
         # creating a new seller
-        return await self._add_user(seller_create.model_dump())
+        return await self._add_user(seller_create.model_dump(),
+                                    "seller")
 
 
     async def token(self, email, password) -> str:

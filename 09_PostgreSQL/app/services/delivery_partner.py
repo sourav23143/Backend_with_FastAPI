@@ -9,12 +9,13 @@ from .user import UserService
 
 
 class DeliveryPartnerService(UserService):
-    def __init__(self, session):
-        super().__init__(DeliveryPartner, session)
+    def __init__(self, session, tasks):
+        super().__init__(DeliveryPartner, session, tasks)
 
     async def add(self, delivery_partner: DeliveryPartnerCreate):
         return await self._add_user(
-            delivery_partner.model_dump()
+            delivery_partner.model_dump(),
+            "partner"
         )
 
     async def get_partner_by_zipcode(self, zipcode: int) -> Sequence[DeliveryPartner]: # Sequence is jsut a data type that can be iterated just like list

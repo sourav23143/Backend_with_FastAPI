@@ -1,0 +1,14 @@
+<body>
+    <p>Hi {{ username }},</p>
+    <p>Thank you for signing up!</p>
+    <p>To complete your registration, please verify your email.</p>
+    <a href="{{ verification_url }}"
+       style="display:inline-block; background-color:#8a2be2; color:#ffffff; text-decoration:none; padding:.5em 1em; border-radius:.45em; margin-top:1em; font-weight:bold;">
+        Verify Account
+    </a>
+    <p>If the link doesn't work, copy and paste it into your browser:</p>
+    <p>{{ verification_url }}</p>
+    <p>If you did not create an account with us, please ignore this email.</p>
+    <br>
+    <p>Powered by FastShip</p>
+</body>

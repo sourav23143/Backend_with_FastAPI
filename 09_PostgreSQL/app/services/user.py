@@ -1,22 +1,31 @@
-from fastapi import HTTPException, status
+from webbrowser import BackgroundBrowser
+from uuid import UUID
+
+from fastapi import BackgroundTasks, HTTPException, status
 from passlib.context import CryptContext
 from fastapi import HTTPException
+from sqlalchemy.exc import IntegrityError
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.models import User, Seller
-from app.utils import generate_access_token
+from app.utils import decode_url_safe_token, generate_access_token, generate_url_safe_token
+from app.config import app_settings
+
+
 
 from .base import BaseService
+from .notification import NotificationService
 
 
 password_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 class UserService(BaseService):
-    def __init__(self, model: User, session: AsyncSession):
+    def __init__(self, model: User, session: AsyncSession, tasks: BackgroundTasks):
         self.model = model
         self.session = session 
+        self.notification_service = NotificationService(tasks)
 
 
     # Get User by email
@@ -26,7 +35,14 @@ class UserService(BaseService):
         )
         # after executing this statement, we will get back result. and from the result, we can get the scalar value(i.e our user class)
 
-    async def _add_user(self, data: dict):
+    async def _add_user(self, data: dict, router_prefix: str):
+        existing_user = await self._get_by_email(data["email"])
+        if existing_user is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Email already registered",
+            )
+
         # User instantation
         user = self.model(
              **data,
@@ -34,7 +50,60 @@ class UserService(BaseService):
         )
 
         # adding user to database
-        return await self._add(user) 
+        try:
+            user = await self._add(user)
+        except IntegrityError as exc:
+            await self.session.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Email already registered",
+            ) from exc
+        # Token generation
+
+        token = generate_url_safe_token({
+            "email": user.email,
+            "id": str(user.id) #because UUID is not JSON compatible so we cast it to str # to easily access user from database
+        })
+
+        #sending an email on user registration 
+        await self.notification_service.send_email_with_template(
+            recipients=[user.email],
+            subject = "Verify Your Account With FastShip",
+            context= {
+                "username": user.name,
+                "verification_url": f"http://{app_settings.APP_DOMAIN}/{router_prefix}/verify?token={token}"
+            },
+            template_name="mail_email_verify.html"
+
+        )
+        # with that the email will be sent to the user's registered email address with verification link
+
+
+        return user
+
+    async def verify_email(self, token: str):
+        token_data = decode_url_safe_token(token)
+
+        if not token_data:
+            raise HTTPException(
+                status_code= status.HTTP_400_BAD_REQUEST,
+                detail="Invalid token"
+            )
+
+        # getting user
+        user = await self._get(UUID(token_data["id"]))
+        if user is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid token",
+            )
+
+        # setting email_verified filed True
+        user.email_verified =  True
+
+        await self._update(user)
+
+
 
     async def token(self, email, password) -> str:
         return await self._generate_token(email, password)
@@ -57,7 +126,7 @@ class UserService(BaseService):
                 detail="Email not verified"
             )
         #with that we have verified filed in place, now we can go ahead and generate a secret token and send it to user email for verification 
-        
+
         # JWT token generation
         return generate_access_token(data={
             "user": {
