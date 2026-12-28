@@ -46,7 +46,7 @@ class Shipment(SQLModel, table=True):
     )
 
     client_contact_email: EmailStr | None
-    client_conatact_phone: int | None
+    client_conatact_phone: str | None
     
     content: str
     weight: float = Field(le=25, )

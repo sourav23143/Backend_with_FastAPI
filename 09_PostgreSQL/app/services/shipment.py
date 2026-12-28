@@ -1,5 +1,6 @@
 
 # WE WILL CREATE SHIPMENT SERVICE HERE, IN WHICH WE INTRACT WITH THE DATABASE REGARDING THE SHIPMENTS
+import secrets
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -9,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 from app.database.models import DeliveryPartner, Seller, Shipment, ShipmentEvent
 from app.api.schemas.shipment import ShipmentCreate, ShipmentUpdate
 from app.database.models import ShipmentStatus
+from app.database.redis import get_shipment_verification_code
 from .base import BaseService
 from .delivery_partner import DeliveryPartnerService
 from .shipment_event import ShipmentEventService
@@ -82,7 +84,20 @@ class ShipmentService(BaseService):
                 status_code=status.HTTP_401_UNAUTHORIZED,
             )
 
-        update = shipment_update.model_dump(exclude_none=True)
+        if shipment_update.status == ShipmentStatus.delivered:
+            code = await get_shipment_verification_code(shipment.id)
+
+            if code != shipment_update.verification_code:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    details = "Client not authorized"
+                )
+
+
+
+        update = shipment_update.model_dump(
+            exclude_none=True,
+            exclude=["verification_code"])
 
 
         if shipment_update.estimated_delivery:
