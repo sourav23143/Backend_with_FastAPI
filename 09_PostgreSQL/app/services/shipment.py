@@ -1,5 +1,6 @@
 
 # WE WILL CREATE SHIPMENT SERVICE HERE, IN WHICH WE INTRACT WITH THE DATABASE REGARDING THE SHIPMENTS
+from email.policy import HTTP
 import secrets
 from uuid import UUID
 
@@ -7,10 +8,11 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime, timedelta, timezone
 
-from app.database.models import DeliveryPartner, Seller, Shipment, ShipmentEvent
-from app.api.schemas.shipment import ShipmentCreate, ShipmentUpdate
+from app.database.models import DeliveryPartner, Review, Seller, Shipment, ShipmentEvent
+from app.api.schemas.shipment import ShipmentCreate, ShipmentReview, ShipmentUpdate
 from app.database.models import ShipmentStatus
 from app.database.redis import get_shipment_verification_code
+from app.utils import decode_url_safe_token
 from .base import BaseService
 from .delivery_partner import DeliveryPartnerService
 from .shipment_event import ShipmentEventService
@@ -114,6 +116,29 @@ class ShipmentService(BaseService):
         return await self._update(shipment)
 
 
+    async def rate(self, token: str, review: ShipmentReview):
+        token_data = decode_url_safe_token(token)
+        
+
+        if not token_data:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                details = "Not authorized"
+            )
+        shipment = self.get(UUID(token_data["id"])) #getting shipment with this ID
+
+        #creating new review object
+        new_review = Review(
+            **review.model_dump(),
+            shipment_id=shipment.id,
+        )
+
+        self.session.add(new_review)
+        await self.session.commit()
+
+        # now we have defined a endpoint to submit a review, lets go ahead nad send it to the shipmet client as well when shipment is updated as delivered 
+        
+    
     # Cancel a shipment by id
     async def cancel(self, id: UUID, seller: Seller) -> Shipment:
         shipment = await self.get(id)

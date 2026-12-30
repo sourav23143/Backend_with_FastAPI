@@ -1,10 +1,14 @@
 from random import randint
+from app.config import app_settings
+
 
 from fastapi import BackgroundTasks
+
 from app.database.models import Shipment, ShipmentEvent, ShipmentStatus
 from app.database.redis import add_shipment_verification_code
 from app.services.base import BaseService
 from app.services.notification import NotificationService
+from app.utils import generate_url_safe_token
 
 
 class ShipmentEventService(BaseService):
@@ -104,6 +108,8 @@ class ShipmentEventService(BaseService):
             case ShipmentStatus.delivered:
                 subject = "Your Order is Delivered ✅"
                 context["seller"] = shipment.seller.name
+                token = generate_url_safe_token({"id": str(shipment.id)})
+                context["review_url"] = f"http://{app_settings.APP_DOMAIN}/shipment/review?token={token}"  #at this endpoint we have provide shipment ID as encoded token using secret key > so we can provide that as a query parameter after generating the token 
                 template_name = "mail_delivered.html"
 
             case ShipmentStatus.cancelled:

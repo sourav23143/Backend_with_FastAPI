@@ -13,7 +13,7 @@ from app.utils import TEMPLATES_DIR
 from ..dependencies import DeliveryPartnerDep, ShipmentServiceDep, SellerDep
 
 # from .database import Database
-from ..schemas import ShipmentCreate, ShipmentRead, ShipmentUpdate
+from ..schemas import ShipmentCreate, ShipmentRead, ShipmentReview, ShipmentUpdate
 
 router = APIRouter(prefix="/shipment", tags=["Shipment"])
 templates = Jinja2Templates(TEMPLATES_DIR)
@@ -198,4 +198,15 @@ async def update_shipment(
 async def cancel_shipment(id: UUID, seller: SellerDep, service: ShipmentServiceDep):
     # Cancel the shipment
     return await service.cancel(id, seller)
-    
+
+
+
+### Submit a review for a shipment
+@router.post("/review")
+async def submit_review(
+    token: str, # in the endpoint we will recieve shipment ID as incoded token > i.e for which shipment this review is
+    review: ShipmentReview, #rating and optional comments
+    service: ShipmentServiceDep,
+):
+    await service.rate(token, review)
+    return {"detail": "Review submitted"}

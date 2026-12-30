@@ -4,7 +4,7 @@ from uuid import uuid4, UUID
 from pydantic import EmailStr
 from sqlmodel import Column, Field, SQLModel, Relationship # which we need to inherit to turn a normal Python class into a SQL model compatible with tables inside of our database
 from sqlalchemy.dialects import postgresql 
-from sqlalchemy import ARRAY, INTEGER
+from sqlalchemy import ARRAY, INTEGER, ForeignKey
 
 class ShipmentStatus(str, Enum): #str makes each enum member a string as well as an enum member.
     placed = "placed"
@@ -72,6 +72,11 @@ class Shipment(SQLModel, table=True):
     )
     delivery_partner: "DeliveryPartner" = Relationship(
          back_populates="shipments",
+        sa_relationship_kwargs={"lazy": "selectin"},
+    )
+
+    review: "Review" = Relationship( 
+        back_populates="shipment", #back populates the shipment filed on the review
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
@@ -237,3 +242,58 @@ class DeliveryPartner(User, table=True):
 # model instances, stages changes, and commits transactions. Closing a session
 # releases its resources; uncommitted changes are generally rolled back.
                        
+
+class Review(SQLModel, table=True):
+    __tablename__="reviews"
+
+    id: UUID = Field(
+        sa_column=Column(
+            postgresql.UUID,
+            default=uuid4, 
+            primary_key=True,)
+            )
+
+    created_at: datetime = Field(
+        sa_column=Column(
+            postgresql.TIMESTAMP,
+            default=datetime.now
+        )
+    )
+
+    rating: int = Field(ge=1, le=5)
+    comment: str| None = Field(default=None)
+
+    shipment_id: UUID = Field(
+        foreign_key="shipment.id"
+    )
+    shipment: Shipment = Relationship(
+        back_populates="review",
+        sa_relationship_kwargs={"lazy": "selectin"},
+    )
+
+
+
+# In SQLModel (which combines SQLAlchemy and Pydantic), this code defines how two database models link to each other.
+# Here is what each part does:
+
+# 1. back_populates="review"
+
+# This creates a two-way link between your two models (e.g., Review and Shipment) 
+# so they stay in sync automatically in Python memory.
+# • It tells SQLModel: "On the Shipment model, there is a matching relationship attribute named review."
+# • When you attach a Shipment to a Review (my_review.shipment = my_shipment), 
+# SQLModel immediately updates my_shipment.review to point back to my_review without needing a separate database query.
+
+
+
+# 2. sa_relationship_kwargs={"lazy": "selectin"}
+
+# sa_relationship_kwargs stands for SQLAlchemy Relationship Keyword Arguments. It lets you pass advanced configuration options directly down to SQLAlchemy's underlying relationship() function.
+# Setting {"lazy": "selectin"} changes when and how the related Shipment data is fetched from the database:
+# • By default ("select"): SQLAlchemy uses lazy loading. It only fetches the Shipment data when you explicitly access my_review.shipment in your code. In async FastAPI/SQLModel apps, lazy loading often crashes with a MissingGreenlet error.
+# • With "selectin": SQLAlchemy uses eager loading. As soon as you query for Review records, it automatically runs a second, optimized SELECT ... WHERE id IN (...) query to grab all the matching Shipment records upfront.
+
+# Summary
+
+# • back_populates keeps the Python objects synchronized on both sides of the relationship.
+# • sa_relationship_kwargs={"lazy": "selectin"} forces the database to load the related Shipment automatically alongside the Review (which is essential if you are using async database sessions).
