@@ -65,7 +65,7 @@ class ShipmentEventService(BaseService):
 
     async def _notify(self, shipment: Shipment, status: ShipmentStatus):
         
-        if status == ShipmentStatus.in_transit:
+        if status == ShipmentStatus.transit:
             return
 
         subject: str
@@ -82,6 +82,7 @@ class ShipmentEventService(BaseService):
 
             case ShipmentStatus.out_for_delivery:
                 subject="Your Order is Arriving Soon 🛵"
+                context["id"] = shipment.id
                 template_name = "mail_out_for_delivery.html"
 
                 code = randint(100_000, 999_999)
@@ -114,6 +115,7 @@ class ShipmentEventService(BaseService):
 
             case ShipmentStatus.cancelled:
                 subject = "Your Order is Cancelled ❌"
+                context["id"] = shipment.id
                 template_name = "mail_cancelled.html"
 
         await self.notification_service.send_email_with_template(

@@ -36,7 +36,7 @@ class ShipmentRead(BaseShipment):
 
 class ShipmentCreate(BaseShipment):
     client_contact_email: EmailStr
-    client_contact_phone: int | None = Field(default=None)
+    client_contact_phone: str | None = Field(default=None)
 
 
 #we are repeating the fields, quite lot > so we can use Python inhertance of simple class 
