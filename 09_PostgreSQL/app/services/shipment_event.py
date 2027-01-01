@@ -41,9 +41,9 @@ class ShipmentEventService(BaseService):
             shipment_id=shipment.id,
         )
 
+        event = await self._add(new_event)
         await self._notify(shipment, status)
-
-        return await self._add(new_event)
+        return event
 
     async def get_latest_event(self, shipment: Shipment):
         timeline = shipment.timeline

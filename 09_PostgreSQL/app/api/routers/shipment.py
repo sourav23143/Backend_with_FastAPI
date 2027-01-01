@@ -1,14 +1,17 @@
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Form, HTTPException, Request, status
 from fastapi.templating import Jinja2Templates
 
 from app.database.models import Shipment, ShipmentStatus
 from app.database.session import SessionDep, create_db_tables, get_session
 from app.services.shipment import ShipmentService
 from app.utils import TEMPLATES_DIR
+
+
+from app.config import app_settings
 
 from ..dependencies import DeliveryPartnerDep, ShipmentServiceDep, SellerDep
 
@@ -200,13 +203,28 @@ async def cancel_shipment(id: UUID, seller: SellerDep, service: ShipmentServiceD
     return await service.cancel(id, seller)
 
 
+### Get a HTML Page review for a shipment
+@router.get("/review") # when we send request on this get > will will get HTML page in return in response
+async def submit_review_page(request: Request, token: str):
+    #use this template and return it from this template i.e link click from the email 
+     return templates.TemplateResponse(   #Render a template and return an HTML response.
 
-### Submit a review for a shipment
+        request=request,
+        name="review.html",
+        context={
+            "review_url": f"http://{app_settings.APP_DOMAIN}/shipment/review?token={token}"
+        }
+    )
+
+
+### Submit a review for a shipment > when we want to post the review we will use post method
 @router.post("/review")
 async def submit_review(
     token: str, # in the endpoint we will recieve shipment ID as incoded token > i.e for which shipment this review is
-    review: ShipmentReview, #rating and optional comments
+    rating: Annotated[int, Form(ge=1, le=5)], #rating and optional comments # > Form fields are just like Pydantic filed > we can set some validation as well in it
     service: ShipmentServiceDep,
+    comment: Annotated[str | None, Form()] = None,
 ):
-    await service.rate(token, review)
+    await service.rate(token, rating, comment)
     return {"detail": "Review submitted"}
+

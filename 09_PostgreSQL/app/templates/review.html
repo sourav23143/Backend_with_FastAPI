@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Submit Review - FastShip</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            display: grid;
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px;
+            place-items: center;
+            background: #f1f1f1;
+            color: #171717;
+            font-family: Arial, sans-serif;
+        }
+        .container {
+            width: min(100%, 420px);
+            padding: 24px;
+            border: 1px solid #d2d2d2;
+            border-radius: 18px;
+            background: #f8f8f8;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, .06);
+        }
+        h1 {
+            margin: 0 0 16px;
+            font-size: 1.6rem;
+        }
+        .intro {
+            margin: 0 0 20px;
+            color: #666;
+            line-height: 1.5;
+        }
+        .question {
+            margin: 18px 0 10px;
+            font-weight: bold;
+        }
+        .row-rating {
+            display: flex;
+            width: 100%;
+            margin-bottom: 18px;
+        }
+        .row-rating input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .row-rating label {
+            display: grid;
+            flex: 1;
+            height: 42px;
+            place-items: center;
+            border: 1px solid #d2d2d2;
+            background: #fff;
+            cursor: pointer;
+        }
+        .row-rating label:first-of-type {
+            border-radius: 8px 0 0 8px;
+        }
+        .row-rating label:last-of-type {
+            border-radius: 0 8px 8px 0;
+        }
+        .row-rating input:checked + label {
+            border-color: #171717;
+            background: #171717;
+            color: #fff;
+        }
+        textarea {
+            width: 100%;
+            min-height: 92px;
+            padding: 12px 14px;
+            resize: vertical;
+            border: 1px solid #d2d2d2;
+            border-radius: 8px;
+            background: #fff;
+            font: inherit;
+        }
+        input[type="submit"] {
+            width: 100%;
+            margin-top: 14px;
+            padding: 12px 14px;
+            border: 0;
+            border-radius: 8px;
+            background: #171717;
+            color: #fff;
+            cursor: pointer;
+            font: inherit;
+            font-weight: bold;
+        }
+        input[type="submit"]:hover {
+            background: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Hey!</h1>
+        <p class="intro">
+            We'd love your candid feedback if you have a moment.
+            Just click one of the ratings below, and you're done!
+        </p>
+
+        <form method="post" action="{{ review_url }}">
+            <p class="question">How would you rate our service?*</p>
+            <div class="row-rating">
+                <input required type="radio" name="rating" id="rating-1" value="1">
+                <label for="rating-1">1</label>
+
+                <input required type="radio" name="rating" id="rating-2" value="2">
+                <label for="rating-2">2</label>
+
+                <input required type="radio" name="rating" id="rating-3" value="3">
+                <label for="rating-3">3</label>
+
+                <input required type="radio" name="rating" id="rating-4" value="4">
+                <label for="rating-4">4</label>
+
+                <input required type="radio" name="rating" id="rating-5" value="5">
+                <label for="rating-5">5</label>
+            </div>
+
+            <p class="question">Is there anything else you want to add?</p>
+            <textarea
+                name="comment"
+                rows="3"
+                placeholder="Describe your experience..."
+            ></textarea>
+
+            <input type="submit" value="Submit Review">
+        </form>
+    </div>
+</body>
+</html>

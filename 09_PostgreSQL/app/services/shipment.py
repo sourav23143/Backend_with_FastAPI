@@ -116,7 +116,7 @@ class ShipmentService(BaseService):
         return await self._update(shipment)
 
 
-    async def rate(self, token: str, review: ShipmentReview):
+    async def rate(self, token: str, rating: int, comment: str | None):
         token_data = decode_url_safe_token(token)
         
 
@@ -125,11 +125,12 @@ class ShipmentService(BaseService):
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 details = "Not authorized"
             )
-        shipment = self.get(UUID(token_data["id"])) #getting shipment with this ID
+        shipment = await self.get(UUID(token_data["id"])) #getting shipment with this ID
 
         #creating new review object
         new_review = Review(
-            **review.model_dump(),
+            rating=rating,
+            comment= comment if comment else None,
             shipment_id=shipment.id,
         )
 
@@ -137,7 +138,7 @@ class ShipmentService(BaseService):
         await self.session.commit()
 
         # now we have defined a endpoint to submit a review, lets go ahead nad send it to the shipmet client as well when shipment is updated as delivered 
-        
+
     
     # Cancel a shipment by id
     async def cancel(self, id: UUID, seller: Seller) -> Shipment:
